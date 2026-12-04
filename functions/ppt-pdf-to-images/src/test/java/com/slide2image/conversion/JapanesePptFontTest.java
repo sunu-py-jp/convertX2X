@@ -45,7 +45,7 @@ class JapanesePptFontTest {
         var installed = installedLatinFamily(false);
         assumeTrue(installed.isPresent(), "This runtime has no non-Noto physical Latin font");
         byte[] input = document(format, installed.orElseThrow(), false, List.of("Original font: iii WWW 0123"));
-        BufferedImage original = drawWithDefaultPoi(input);
+        BufferedImage original = drawWithPoiFontsAndWrapping(input);
         BufferedImage converted = convert(service, input, format);
         try {
             assertTrue(inkPixels(original) > 100);
@@ -85,7 +85,7 @@ class JapanesePptFontTest {
         try (RenderPair pair = compareLayout(service, format, scenario)) {
             assertTrue(inkPixels(pair.actual()) > 100, "The fixture must draw text");
             assertArrayEquals(pixels(pair.expected()), pixels(pair.actual()),
-                    format + " " + scenario + " must match unmodified POI with explicit Noto fonts");
+                    format + " " + scenario + " must match POI's own layout of explicit Noto fonts");
             if (scenario.equals("wrap") || scenario.equals("mixed-groups")) {
                 assertTrue(inkLineBands(pair.expected()) >= 3, "The one-paragraph fixture must actually wrap");
             }

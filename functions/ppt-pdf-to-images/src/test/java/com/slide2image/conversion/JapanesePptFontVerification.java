@@ -3,6 +3,9 @@ package com.slide2image.conversion;
 import org.apache.poi.common.usermodel.fonts.FontGroup;
 import org.apache.poi.hslf.usermodel.HSLFSlideShow;
 import org.apache.poi.hslf.usermodel.HSLFTextRun;
+import org.apache.poi.sl.draw.DrawFactory;
+import org.apache.poi.sl.draw.DrawTextParagraph;
+import org.apache.poi.sl.draw.Drawable;
 import org.apache.poi.sl.usermodel.Insets2D;
 import org.apache.poi.sl.usermodel.SlideShow;
 import org.apache.poi.sl.usermodel.SlideShowFactory;
@@ -124,8 +127,8 @@ public final class JapanesePptFontVerification {
         byte[] requested = layoutDocument(format, false, scenario);
         byte[] reference = layoutDocument(format, true, scenario);
         BufferedImage actual = convert(service, requested, format);
-        // The reference bypasses our drawing factory entirely, so a layout bug cannot affect both sides.
-        return new RenderPair(requested, reference, actual, drawWithDefaultPoi(reference));
+        // The reference bypasses our font repair and re-wrapping, so a bug there cannot affect both sides.
+        return new RenderPair(requested, reference, actual, drawWithPoiFontsAndWrapping(reference));
     }
 
     private static byte[] layoutDocument(String format, boolean reference, String scenario) throws Exception {
@@ -258,12 +261,22 @@ public final class JapanesePptFontVerification {
         return image;
     }
 
-    /** Draw with unmodified POI to detect replacement of an already available font. */
-    static BufferedImage drawWithDefaultPoi(byte[] document) throws Exception {
+    /**
+     * Draw with POI's own font handling and line breaking to detect replacement of an already available font
+     * or a changed layout. Only the line spacing rule is shared with the converter; its positions are
+     * verified against PowerPoint's values by PowerPointLineSpacingTest.
+     */
+    static BufferedImage drawWithPoiFontsAndWrapping(byte[] document) throws Exception {
         try (var input = new ByteArrayInputStream(document); var slides = SlideShowFactory.create(input)) {
             BufferedImage image = new BufferedImage(OUTPUT_WIDTH, OUTPUT_HEIGHT, BufferedImage.TYPE_INT_RGB);
             Graphics2D graphics = PageRendering.graphics(image);
             try {
+                graphics.setRenderingHint(Drawable.DRAW_FACTORY, new DrawFactory() {
+                    @Override
+                    public DrawTextParagraph getDrawable(TextParagraph<?, ?, ?> paragraph) {
+                        return new SpacedParagraph(paragraph, new PowerPointLineSpacing());
+                    }
+                });
                 double scale = OUTPUT_WIDTH / (double) SOURCE_WIDTH;
                 graphics.scale(scale, scale);
                 slides.getSlides().get(0).draw(graphics);
@@ -337,8 +350,8 @@ public final class JapanesePptFontVerification {
                     ImageIO.write(pair.actual(), "png", output.resolve(stem + ".png").toFile());
                     ImageIO.write(pair.expected(), "png", output.resolve(stem + "-reference.png").toFile());
                     require(Arrays.equals(pixels(pair.actual()), pixels(pair.expected())),
-                            stem + " differs from unmodified POI with explicit Noto fonts");
-                    System.out.println("PASS " + stem + " matches unmodified POI with explicit Noto fonts");
+                            stem + " differs from POI's own layout of explicit Noto fonts");
+                    System.out.println("PASS " + stem + " matches POI's own layout of explicit Noto fonts");
                 }
             }
         }
@@ -351,7 +364,7 @@ public final class JapanesePptFontVerification {
         var installed = installedLatinFamily(false);
         if (installed.isPresent()) {
             byte[] input = document(format, installed.orElseThrow(), false, List.of("Original font: iii WWW 0123"));
-            BufferedImage expected = drawWithDefaultPoi(input);
+            BufferedImage expected = drawWithPoiFontsAndWrapping(input);
             BufferedImage actual = convert(service, input, format);
             try {
                 require(inkPixels(actual) > 100 && Arrays.equals(pixels(expected), pixels(actual)),

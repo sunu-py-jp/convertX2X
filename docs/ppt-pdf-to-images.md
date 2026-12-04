@@ -88,7 +88,9 @@ PDFは各ページのCropBoxと90／270度の回転を反映して幅・高さ�
 | --- | --- |
 | [BundledFonts](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/BundledFonts.java) | 同梱Notoのリソース名とゴシック／明朝・通常／太字の分類 |
 | [BundledPptFontManager](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/BundledPptFontManager.java) | 利用可能な元フォントを維持し、欠落したフォント・文字へ同梱フォントを提供 |
-| [PptFontDrawFactory](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/PptFontDrawFactory.java) | POI 5.5.1で代替後の`FAMILY`と`FONT`属性が不整合になる箇所を補正し、代替字幅で再改行する。POI更新時の重点確認箇所 |
+| [PptFontDrawFactory](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/PptFontDrawFactory.java) | POI 5.5.1で代替後の`FAMILY`と`FONT`属性が不整合になる箇所を補正し、代替字幅で再改行する。行の縦位置は`SpacedParagraph`に任せる。POI更新時の重点確認箇所 |
+| [SpacedParagraph](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/SpacedParagraph.java) | スライドの各行を`LineSpacing`の規則で縦に配置する。POI 5.5.1の描画処理が読む行の高さ・行間と、段落の高さを差し替えている。POI更新時の重点確認箇所 |
+| [LineSpacing](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/LineSpacing.java)・[PowerPointLineSpacing](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/PowerPointLineSpacing.java) | 行の高さの規則。1行は文字サイズの1.2倍、ベースラインは行の上から85%の位置。Windows版PowerPointのＭＳ ゴシックとNoto Sans JP（16pt）で測った値で、他の書体は未確認 |
 | [BundledPdfFonts](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/BundledPdfFonts.java) | PDFBoxの既存マッピングを包み、日本語CIDの代替だけを追加。埋め込みフォント・既存の非代替マッピング・他の文字集合は維持 |
 
 PDF用mapperはPDF読み込み前に遅延初期化し、プロセス全体へ一度だけ登録します。同梱NotoのCID番号をPDFのAdobe-Japan1番号として直接使わず、Unicodeへ変換する経路を維持してください。
@@ -97,7 +99,9 @@ PDF用mapperはPDF読み込み前に遅延初期化し、プロセス全体へ�
 容量・ページ数・画素数・出力サイズはアプリの上限です。総ページ数の上限は1ページ指定にも適用し、画像の画素数は割り当て前、符号化サイズは書き込み中に検証します。
 個別画像モードは各画像に加え、全画像とmanifestの合計もStorage側で検証します。
 入力`byte[]`、解析済み文書、現在ページの画像、符号化済み画像、ZIP経路では最終ZIPがメモリを使います。個別画像モードも入力文書全体の解析は必要です。
-POIの描画はPowerPoint本体と完全には一致せず、フォント代替で字幅・改行も変わり得ます。暗号化文書や文字コード情報が失われたPDFの復元には対応しません。実資料の処理時間・メモリは配置先で測定してください。
+POIの描画はPowerPoint本体と完全には一致せず、フォント代替で字幅・改行も変わり得ます。
+スライドの行送りは、描画に使うフォントの高さではなく文字サイズから決めます。POIの既定はフォントの高さに15%を足し、段落の切れ目で前行の下端分も足すため、同梱Notoでは行送りがPowerPointの約1.6倍になり、PowerPointが文字に合わせて決めた枠から文字があふれていました。
+行の高さが大きい書体をPowerPointがどう扱うかは未確認で、そのような資料ではPowerPointより行間が詰まる可能性があります。暗号化文書や文字コード情報が失われたPDFの復元には対応しません。実資料の処理時間・メモリは配置先で測定してください。
 
 ## 形式を追加・変更するとき
 
@@ -112,7 +116,7 @@ POIの描画はPowerPoint本体と完全には一致せず、フォント代替�
 | 変更対象 | 既存の検証入口 |
 | --- | --- |
 | 形式検出・描画・出力 | [ConversionServiceTest](../functions/ppt-pdf-to-images/src/test/java/com/slide2image/conversion/ConversionServiceTest.java)：3形式の実変換、拡張子偽装、暗号化PDF、ページ指定、CropBox／回転／UserUnit、入力・画素・ZIP上限、コールバック順序と失敗後の排他解放 |
-| フォント・文字配置 | [JapanesePptFontTest](../functions/ppt-pdf-to-images/src/test/java/com/slide2image/conversion/JapanesePptFontTest.java)・[BundledPdfFontsTest](../functions/ppt-pdf-to-images/src/test/java/com/slide2image/conversion/BundledPdfFontsTest.java)：日本語4書体、埋め込み優先、非埋め込みCID、mapper初期化 |
+| フォント・文字配置 | [JapanesePptFontTest](../functions/ppt-pdf-to-images/src/test/java/com/slide2image/conversion/JapanesePptFontTest.java)・[BundledPdfFontsTest](../functions/ppt-pdf-to-images/src/test/java/com/slide2image/conversion/BundledPdfFontsTest.java)：日本語4書体、埋め込み優先、非埋め込みCID、mapper初期化。[PowerPointLineSpacingTest](../functions/ppt-pdf-to-images/src/test/java/com/slide2image/conversion/PowerPointLineSpacingTest.java)：段落内・段落間の行送り、行間の割合・固定値、空段落、文字サイズの混在、上下配置 |
 | HTTP・設定 | [ConversionFunctionsTest](../functions/ppt-pdf-to-images/src/test/java/com/slide2image/ConversionFunctionsTest.java)：入力・オプション、非同期無効時、応答、設定・ログへの秘密情報流出防止 |
 | Queue契約・状態遷移 | [ConversionJobRequestTest](../functions/ppt-pdf-to-images/src/test/java/com/slide2image/jobs/ConversionJobRequestTest.java)・[AzureJobServiceTest](../functions/ppt-pdf-to-images/src/test/java/com/slide2image/jobs/AzureJobServiceTest.java)・[BlobStorageProfilesTest](../functions/ppt-pdf-to-images/src/test/java/com/slide2image/jobs/BlobStorageProfilesTest.java)：JSON、旧状態との互換、重複、競合、保存失敗、manifest公開順序 |
 | 実Storage・実ホスト | [AzureJobStoreIntegrationTest](../functions/ppt-pdf-to-images/src/test/java/com/slide2image/jobs/AzureJobStoreIntegrationTest.java)・[test_async_e2e.py](../functions/ppt-pdf-to-images/scripts/test_async_e2e.py)。接続を用意して明示実行する手順は利用ガイドを参照 |

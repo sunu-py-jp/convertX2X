@@ -72,6 +72,7 @@
 
       <h2 id="quality">描画と日本語フォント</h2>
       <p>POIの描画はPowerPoint本体と完全には一致しません。元のフォントが利用できる場合、またはPDFにフォントが埋め込まれている場合は、そのフォントを優先します。不足する日本語フォントは、同梱のNoto Sans CJK JP／Noto Serif CJK JPのRegular・Boldで補います。</p>
+      <p>スライドの行送りは、PowerPointの「1行」に合わせて文字サイズの1.2倍を基準にします。行間の割合・固定値の指定は反映します。この値はWindows版PowerPointのＭＳ ゴシックとNoto Sans JPで確認したもので、行の高さが大きい書体ではPowerPointより行間が詰まって見える場合があります。</p>
       <p>代替フォントによって文字幅や改行位置が変わることがあります。PDFの代替は日本語として識別できる対象フォント向けで、失われた文字コード情報を復元する機能ではありません。</p>
 
       <h2 id="playground">GET /api/playground — 操作画面</h2>
@@ -94,7 +95,7 @@
       <p>この機能に <code>/api/capabilities</code> はありません。公開設定はすべての上限や対応形式を列挙するAPIではありません。</p>
 
       <footer class="page-footer">
-        <p>資料照合：2026-11-09。READMEとHTTP・設定・変換・ジョブ処理の実装を照合しています。</p>
+        <p>資料照合：2026-11-09。READMEとHTTP・設定・変換・ジョブ処理の実装を照合しています。「描画と日本語フォント」は2026-12-04に変換処理と照合しました。</p>
         <p><a href="../../../functions/ppt-pdf-to-images/docs/usage.md">利用ガイド</a> · <a href="../../ppt-pdf-to-images.md">開発者ガイド</a></p>
       </footer>
     </article>

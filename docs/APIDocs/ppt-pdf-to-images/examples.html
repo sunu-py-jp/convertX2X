@@ -88,6 +88,7 @@
         <li>日本語が読めることを出力で確認しています。フォントが未埋め込みのPDFでは、選択される代替フォントが実行環境で変わる場合があります。元のPowerPoint・Acrobatとのピクセル単位の一致や、Azure上での描画結果はこの例では検証していません。</li>
         <li>このページで実行した経路は同期HTTPです。非同期HTTP・直接Queueで使う共通変換処理の出力例として参照できますが、この記録自体はQueue実行の証跡ではありません。</li>
         <li>入力と図版はこの例のために自作した架空の資料です。生成スクリプトとともに、このリポジトリのMITライセンスで利用できます。</li>
+        <li><strong>この記録の後、2026-12-04にPowerPointの行送りを変更しました</strong>（フォントサイズの1.2倍が基準）。PowerPointの例の画像・ZIP・スクリーンショット・SHA-256は変更前の出力のままで、再取得していません。現在の変換結果は、文字の行間がこの例より詰まります。PDFの例は変わりません。</li>
       </ul>
       <div class="sample-links"><a href="examples/run.json">HTTP実行記録・SHA-256</a><a href="examples/browser.json">ブラウザ実行記録</a><a href="examples/generate_fixtures.py">入力資料の生成スクリプト</a><a href="examples/run_conversions.py">API実行スクリプト</a><a href="examples/capture_playground.cjs">スクリーンショット取得スクリプト</a></div>
       <p>再生成にはPythonの <code>python-pptx</code>・<code>Pillow</code>・<code>reportlab</code>、画面の再撮影にはNode.jsのPlaywrightとChromium系ブラウザが必要です。これらは資料作成用で、API実行環境への追加は不要です。</p>
