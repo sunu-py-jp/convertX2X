@@ -15,16 +15,21 @@ import java.text.AttributedString;
 import java.util.HashMap;
 import java.util.Locale;
 
-/** Repairs POI 5.5.1's FONT attribute after its font manager changes a text range's FAMILY. */
+/**
+ * Repairs POI 5.5.1's FONT attribute after its font manager changes a text range's FAMILY.
+ * Lines are then placed by PowerPoint's spacing rule, not by the replacement font's metrics.
+ */
 final class PptFontDrawFactory extends DrawFactory {
+    private static final LineSpacing SPACING = new PowerPointLineSpacing();
+
     @Override
     public DrawTextParagraph getDrawable(TextParagraph<?, ?, ?> paragraph) {
         return new MappedParagraph(paragraph);
     }
 
-    private static final class MappedParagraph extends DrawTextParagraph {
+    private static final class MappedParagraph extends SpacedParagraph {
         private MappedParagraph(TextParagraph<?, ?, ?> paragraph) {
-            super(paragraph);
+            super(paragraph, SPACING);
         }
 
         @Override
@@ -73,6 +78,8 @@ final class PptFontDrawFactory extends DrawFactory {
             }
             if (changed) {
                 reflow(graphics, corrected);
+                // The rebuilt lines carry POI's font-metric heights again.
+                respace();
             }
         }
 

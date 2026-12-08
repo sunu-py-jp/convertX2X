@@ -48,6 +48,20 @@ Functionsホストにフォントがない場合の描画を安定させます�
 `NormalizedPdfWriter` が不可視モードで文字を重ねます。同梱フォントで表せない文字は
 検索層で `□` とし、`PDF_TEXT_GLYPH_UNSUPPORTED` の警告をreportへ記録します。
 
+スライドの行送りは、描画に使うフォントの高さではなく文字サイズから決めます。
+[SpacedParagraph](../functions/office2pdf/src/main/java/com/convertx2x/office2pdf/conversion/SpacedParagraph.java) が各行を
+[LineSpacing](../functions/office2pdf/src/main/java/com/convertx2x/office2pdf/conversion/LineSpacing.java) の規則で縦に配置し、
+[PowerPointLineSpacing](../functions/office2pdf/src/main/java/com/convertx2x/office2pdf/conversion/PowerPointLineSpacing.java) が
+「1行は文字サイズの1.2倍、ベースラインは行の上から85%」という値を持ちます。
+Windows版PowerPointのＭＳ ゴシックとNoto Sans JP（16pt）で測った値で、他の書体は未確認です。
+行の高さが大きい書体では、PowerPointより行間が詰まる可能性があります。
+POIの既定ではフォントの高さから行送りが決まり、同梱BIZ UDPゴシックではPowerPointの約1.3倍になって、
+PowerPointが文字に合わせて決めた枠から文字があふれていました。
+`SlideTextCapture` は段落の描画にこの `SpacedParagraph` を選び、記録するのは配置後の位置です。
+`SpacedParagraph` はPOI 5.5.1の描画処理が読む行の高さ・行間と段落の高さを差し替えているため、
+POI更新時の重点確認箇所です。この3クラスは `office2md` と `ppt-pdf-to-images` にも
+パッケージ宣言だけが異なる同じ内容で置いています。変更するときは3か所をそろえてください。
+
 ## 設計上の境界
 
 - Officeの印刷組版との完全一致は目標にしない。
@@ -74,8 +88,9 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 ./mvnw -B -ntp package
 ```
 
-Javaテストは各Office形式、日本語検索可能PDF、ページ上限、同期HTTP、非同期状態・
-成果物、直接Queueの再試行と冪等性を確認します。`package` は全Functionの
+Javaテストは各Office形式、日本語検索可能PDF、スライドの行送り
+（[PowerPointLineSpacingTest](../functions/office2pdf/src/test/java/com/convertx2x/office2pdf/conversion/PowerPointLineSpacingTest.java)）、
+ページ上限、同期HTTP、非同期状態・成果物、直接Queueの再試行と冪等性を確認します。`package` は全Functionの
 `function.json` を生成し、`target/azure-functions/office2pdf-local` を作ります。
 
 <a id="searchable-powerpoint-change"></a>
@@ -184,6 +199,9 @@ Mavenの `package` も成功しました。追加した3件のテストでは次
 | 検索層の状態 | フォントが埋め込まれ、不可視モードで出力されている |
 | 見た目 | テスト資料では、検索層を持たない既存POI描画のPDFと全画素が一致する |
 | 旧形式 `.ppt` | 日本語文字列を重複なく抽出できる |
+
+2026-12-08にスライドの行送りを変更したため、「見た目」の比較対象は
+「文字を記録せず、同じ行送りで描画した結果」に変わっています（全画素が一致することは同じです）。
 
 別プロジェクト `explorer-source` のPDFモードでも確認しました。実装時のPDF.jsは
 6.4.299です。`createPdfTextLoader` / `searchPdf` に実変換PDFを渡し、次の結果を得ました。

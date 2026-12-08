@@ -1282,6 +1282,7 @@ RAGで検索したいこと：少額購入の承認経路／高額購入の追�
 </section>
 <h2 id="reproduce">再現方法と記録の読み方</h2>
 <p>Excel・Word包括・Wordフロー・PowerPoint包括例は2026年10月4日、PowerPointフロー例は2026年9月23日に、macOS arm64 / Java 21 / Azure Functions Core Tools のローカルホストで実行しました。<code>POST /api/convert?filename=input.xlsx</code> 等へファイル全体を送信し、HTTP 200のZIPを保存しています。これらのZIP変換は既定オプションです。認証キーや外部Storageの設定は実行記録に含めていません。</p>
+<p><strong>これらの記録の後、2026-12-08にPowerPointの参考画像・合成画像の行送りを変更しました</strong>（文字サイズの1.2倍が基準）。PowerPointの例の画像・ZIP・スクリーンショット・SHA-256は変更前の出力のままで、再取得していません。現在の変換結果は、図形の中に複数行ある文字の行間がこの例より詰まります。Excel・Wordの例は変わりません。</p>
 <pre><code>curl --fail-with-body \
   -H 'Content-Type: application/octet-stream' \
   --data-binary @docs/APIDocs/office2md/examples/excel-complex/input.xlsx \

@@ -89,8 +89,8 @@ PDFは各ページのCropBoxと90／270度の回転を反映して幅・高さ�
 | [BundledFonts](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/BundledFonts.java) | 同梱Notoのリソース名とゴシック／明朝・通常／太字の分類 |
 | [BundledPptFontManager](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/BundledPptFontManager.java) | 利用可能な元フォントを維持し、欠落したフォント・文字へ同梱フォントを提供 |
 | [PptFontDrawFactory](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/PptFontDrawFactory.java) | POI 5.5.1で代替後の`FAMILY`と`FONT`属性が不整合になる箇所を補正し、代替字幅で再改行する。行の縦位置は`SpacedParagraph`に任せる。POI更新時の重点確認箇所 |
-| [SpacedParagraph](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/SpacedParagraph.java) | スライドの各行を`LineSpacing`の規則で縦に配置する。POI 5.5.1の描画処理が読む行の高さ・行間と、段落の高さを差し替えている。POI更新時の重点確認箇所 |
-| [LineSpacing](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/LineSpacing.java)・[PowerPointLineSpacing](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/PowerPointLineSpacing.java) | 行の高さの規則。1行は文字サイズの1.2倍、ベースラインは行の上から85%の位置。Windows版PowerPointのＭＳ ゴシックとNoto Sans JP（16pt）で測った値で、他の書体は未確認 |
+| [SpacedParagraph](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/SpacedParagraph.java) | スライドの各行を`LineSpacing`の規則で縦に配置する。POI 5.5.1の描画処理が読む行の高さ・行間と、段落の高さを差し替えている。各行の描画は元の行の部品に任せる。POI更新時の重点確認箇所 |
+| [LineSpacing](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/LineSpacing.java)・[PowerPointLineSpacing](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/PowerPointLineSpacing.java) | 行の高さの規則。1行は文字サイズの1.2倍、ベースラインは行の上から85%の位置。Windows版PowerPointのＭＳ ゴシックとNoto Sans JP（16pt）で測った値で、他の書体は未確認。`SpacedParagraph` とこの2つは `office2md`・`office2pdf` にも、パッケージ宣言だけが異なる同じ内容で置いている。変更するときは3か所をそろえる |
 | [BundledPdfFonts](../functions/ppt-pdf-to-images/src/main/java/com/slide2image/conversion/BundledPdfFonts.java) | PDFBoxの既存マッピングを包み、日本語CIDの代替だけを追加。埋め込みフォント・既存の非代替マッピング・他の文字集合は維持 |
 
 PDF用mapperはPDF読み込み前に遅延初期化し、プロセス全体へ一度だけ登録します。同梱NotoのCID番号をPDFのAdobe-Japan1番号として直接使わず、Unicodeへ変換する経路を維持してください。

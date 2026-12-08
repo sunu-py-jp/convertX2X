@@ -24,6 +24,9 @@ import java.util.List;
  * {@code DrawTextShape.drawParagraphs}; this class only chooses the three values that arithmetic reads
  * (each line's height and leading, and the first line's leading) and corrects the paragraph height it
  * reports. Recheck the formulas below when POI is upgraded.
+ *
+ * <p>Each line is still drawn by the fragment the draw factory made for it, so a factory that supplies its
+ * own fragments keeps seeing every line.
  */
 class SpacedParagraph extends DrawTextParagraph {
     private final LineSpacing spacing;
@@ -44,8 +47,9 @@ class SpacedParagraph extends DrawTextParagraph {
         List<DrawTextFragment> spaced = new ArrayList<>(lines.size());
         SpacedLine previous = null;
         for (DrawTextFragment line : lines) {
-            TextLayout layout = line.getLayout();
-            double size = fontSize(line.getAttributedString());
+            DrawTextFragment drawn = line instanceof SpacedLine spacedLine ? spacedLine.drawn : line;
+            TextLayout layout = drawn.getLayout();
+            double size = fontSize(drawn.getAttributedString());
             if (size <= 0) {
                 // POI always records a size; without one, fall back to the drawn glyphs' extent.
                 size = layout.getAscent() + layout.getDescent();
@@ -60,7 +64,7 @@ class SpacedParagraph extends DrawTextParagraph {
             double leading = previous == null ? depth
                     : previous.advance - previous.getLayout().getAscent() - previous.getLayout().getDescent()
                             - previous.depth + depth;
-            previous = new SpacedLine(layout, line.getAttributedString(), advance, depth, leading);
+            previous = new SpacedLine(drawn, advance, depth, leading);
             spaced.add(previous);
         }
         lines.clear();
@@ -105,16 +109,29 @@ class SpacedParagraph extends DrawTextParagraph {
         return largest;
     }
 
+    /** Reports the rule's height and leading for a line and leaves positioning and drawing to its fragment. */
     private static final class SpacedLine extends DrawTextFragment {
+        private final DrawTextFragment drawn;
         private final double advance;
         private final double depth;
         private final double leading;
 
-        private SpacedLine(TextLayout layout, AttributedString text, double advance, double depth, double leading) {
-            super(layout, text);
+        private SpacedLine(DrawTextFragment drawn, double advance, double depth, double leading) {
+            super(drawn.getLayout(), drawn.getAttributedString());
+            this.drawn = drawn;
             this.advance = advance;
             this.depth = depth;
             this.leading = leading;
+        }
+
+        @Override
+        public void setPosition(double x, double y) {
+            drawn.setPosition(x, y);
+        }
+
+        @Override
+        public void draw(Graphics2D graphics) {
+            drawn.draw(graphics);
         }
 
         @Override

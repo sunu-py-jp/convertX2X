@@ -31,8 +31,11 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 import org.apache.poi.hslf.usermodel.HSLFSlideShow;
 import org.apache.poi.hslf.usermodel.HSLFTextBox;
+import org.apache.poi.sl.draw.DrawFactory;
+import org.apache.poi.sl.draw.DrawTextParagraph;
 import org.apache.poi.sl.draw.Drawable;
 import org.apache.poi.sl.usermodel.Slide;
+import org.apache.poi.sl.usermodel.TextParagraph;
 import org.apache.poi.sl.usermodel.VerticalAlignment;
 import org.apache.poi.xslf.usermodel.XMLSlideShow;
 import org.apache.poi.xslf.usermodel.XSLFSlide;
@@ -93,7 +96,7 @@ class PowerPointSearchablePdfTest {
         }
     }
 
-    @Test void invisibleTextLeavesTheOriginalPoiSlideRenderingPixelIdentical() throws Exception {
+    @Test void invisibleTextLeavesTheSlideRenderingPixelIdentical() throws Exception {
         byte[] input = presentation();
         try (ConversionResult result = service.convert(input, "visual-fidelity.pptx");
              PDDocument actual = Loader.loadPDF(result.pdfBytes());
@@ -101,7 +104,7 @@ class PowerPointSearchablePdfTest {
              PDDocument expected = new PDDocument()) {
             for (XSLFSlide slide : show.getSlides()) {
                 if (slide.isHidden()) continue;
-                BufferedImage image = renderWithOriginalPoi(slide);
+                BufferedImage image = renderWithoutTextCapture(slide);
                 PDPage page = new PDPage(new PDRectangle(PAGE.width, PAGE.height));
                 expected.addPage(page);
                 try (PDPageContentStream stream = new PDPageContentStream(expected, page)) {
@@ -248,7 +251,8 @@ class PowerPointSearchablePdfTest {
                 () -> character + " at " + position.getX() + ", " + position.getY() + " must be inside " + bounds);
     }
 
-    private static BufferedImage renderWithOriginalPoi(Slide<?, ?> slide) {
+    /** The same fonts and line spacing as the converter, drawn by POI's own fragments with nothing recorded. */
+    private static BufferedImage renderWithoutTextCapture(Slide<?, ?> slide) {
         BufferedImage image = new BufferedImage(PAGE.width * 2, PAGE.height * 2, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
         try {
@@ -258,6 +262,11 @@ class PowerPointSearchablePdfTest {
             graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             graphics.setRenderingHint(Drawable.FONT_HANDLER, BundledPptFontManager.instance());
+            graphics.setRenderingHint(Drawable.DRAW_FACTORY, new DrawFactory() {
+                @Override public DrawTextParagraph getDrawable(TextParagraph<?, ?, ?> paragraph) {
+                    return new SpacedParagraph(paragraph, new PowerPointLineSpacing());
+                }
+            });
             graphics.scale(2d, 2d);
             slide.draw(graphics);
             return image;

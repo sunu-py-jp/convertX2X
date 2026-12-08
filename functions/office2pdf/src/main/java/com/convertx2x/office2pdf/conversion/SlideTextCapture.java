@@ -14,9 +14,16 @@ import java.util.List;
 import java.util.Locale;
 import org.apache.poi.sl.draw.DrawFactory;
 import org.apache.poi.sl.draw.DrawTextFragment;
+import org.apache.poi.sl.draw.DrawTextParagraph;
+import org.apache.poi.sl.usermodel.TextParagraph;
 
-/** Records POI's actual line layout, including table, group and rotation transforms. */
+/**
+ * Records the line layout actually drawn, including table, group and rotation transforms.
+ * Lines are placed by PowerPoint's spacing rule ({@link SpacedParagraph}) before they are recorded.
+ */
 final class SlideTextCapture extends DrawFactory {
+    private static final LineSpacing SPACING = new PowerPointLineSpacing();
+
     record Glyph(String text, double x, float width, float fontSize) { }
     record Line(AffineTransform baselineToPixels, List<Glyph> glyphs) { }
 
@@ -26,6 +33,10 @@ final class SlideTextCapture extends DrawFactory {
     SlideTextCapture(Graphics2D slideGraphics) { this.slideGraphics = slideGraphics; }
 
     List<Line> lines() { return List.copyOf(lines); }
+
+    @Override public DrawTextParagraph getDrawable(TextParagraph<?, ?, ?> paragraph) {
+        return new SpacedParagraph(paragraph, SPACING);
+    }
 
     @Override public DrawTextFragment getTextFragment(TextLayout layout, AttributedString text) {
         return new DrawTextFragment(layout, text) {
